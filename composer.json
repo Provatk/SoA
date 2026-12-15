@@ -1,0 +1,34 @@
+{
+    "name": "maltashop/reconciler",
+    "description": "MaltaShop checkout as a set of control loops. No framework, one runtime dependency: none.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.3",
+        "ext-pdo": "*",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "MaltaShop\\": "lib/",
+            "MaltaShop\\Order\\": "services/order/src/",
+            "MaltaShop\\Inventory\\": "services/inventory/src/",
+            "MaltaShop\\Payment\\": "services/payment/src/",
+            "MaltaShop\\Loyalty\\": "services/loyalty/src/",
+            "MaltaShop\\Notification\\": "services/notification/src/",
+            "MaltaShop\\Projection\\": "services/projection/src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MaltaShop\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

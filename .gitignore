@@ -1,0 +1,8 @@
+vendor/
+out/
+diagrams/out/
+__pycache__/
+*.pyc
+.env
+report/toc_pages.json
+.phpunit.cache/

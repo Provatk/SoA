@@ -1,0 +1,166 @@
+# The whole platform on one machine: six services, each as a pair.
+#
+# Every service appears twice. The first container answers HTTP and the second
+# runs that service's control loop, and they are the same image with MODE set
+# differently. On Cloud Run the pair is a service and a job; here it is two
+# containers, so that stopping a loop -- which section 6.3 does on purpose --
+# leaves the service answering and only stops it converging.
+#
+# Two dependencies are local only and are never deployed: Postgres stands in
+# for Cloud SQL, and Google's Pub/Sub emulator stands in for Pub/Sub. The
+# emulator image is 1.5 GB, which is a real cost of developing against the
+# real API rather than a mock, and is the reason scripts/wait_ready.sh waits
+# for it rather than assuming it is up.
+
+x-service: &service
+  image: maltashop/reconciler:3.1.0
+  build:
+    context: .
+  restart: unless-stopped
+  environment: &environment
+    PUBSUB_EMULATOR_HOST: pubsub:8681
+    PUBSUB_PROJECT: maltashop-local
+    PUBSUB_TOPIC: order-changed
+    SWEEP_SECONDS: "5"
+    STUCK_AFTER_SECONDS: "120"
+    PHP_CLI_SERVER_WORKERS: "4"
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    pubsub:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: maltashop
+    ports: ["5442:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d maltashop"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  pubsub:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: >
+      gcloud beta emulators pubsub start
+      --host-port=0.0.0.0:8681
+      --project=maltashop-local
+    ports: ["8681:8681"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8681/v1/projects/maltashop-local/topics || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Creates six schemas, six roles and the grants that keep them apart, then
+  # exits. Everything else waits for it to succeed.
+  migrate:
+    <<: *service
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *environment
+      ROLE: order
+      MODE: migrate
+      ADMIN_DATABASE_URL: postgres://postgres:postgres@postgres:5432/maltashop
+      SERVICE_DB_PASSWORD: service_pw
+
+  order-service:
+    <<: *service
+    environment: &order-env
+      <<: *environment
+      ROLE: order
+      MODE: serve
+      DATABASE_URL: postgres://order_svc:service_pw@postgres:5432/maltashop
+    ports: ["9780:8080"]
+    healthcheck: &health
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  order-loop:
+    <<: *service
+    environment:
+      <<: *order-env
+      MODE: loop
+
+  inventory-service:
+    <<: *service
+    environment: &inventory-env
+      <<: *environment
+      ROLE: inventory
+      MODE: serve
+      DATABASE_URL: postgres://inventory_svc:service_pw@postgres:5432/maltashop
+    ports: ["9781:8080"]
+    healthcheck: *health
+  inventory-loop:
+    <<: *service
+    environment:
+      <<: *inventory-env
+      MODE: loop
+
+  payment-service:
+    <<: *service
+    environment: &payment-env
+      <<: *environment
+      ROLE: payment
+      MODE: serve
+      DATABASE_URL: postgres://payment_svc:service_pw@postgres:5432/maltashop
+    ports: ["9782:8080"]
+    healthcheck: *health
+  payment-loop:
+    <<: *service
+    environment:
+      <<: *payment-env
+      MODE: loop
+
+  loyalty-service:
+    <<: *service
+    environment: &loyalty-env
+      <<: *environment
+      ROLE: loyalty
+      MODE: serve
+      DATABASE_URL: postgres://loyalty_svc:service_pw@postgres:5432/maltashop
+    ports: ["9783:8080"]
+    healthcheck: *health
+  loyalty-loop:
+    <<: *service
+    environment:
+      <<: *loyalty-env
+      MODE: loop
+
+  notification-service:
+    <<: *service
+    environment: &notification-env
+      <<: *environment
+      ROLE: notification
+      MODE: serve
+      DATABASE_URL: postgres://notification_svc:service_pw@postgres:5432/maltashop
+    ports: ["9784:8080"]
+    healthcheck: *health
+  notification-loop:
+    <<: *service
+    environment:
+      <<: *notification-env
+      MODE: loop
+
+  projection-service:
+    <<: *service
+    environment: &projection-env
+      <<: *environment
+      ROLE: projection
+      MODE: serve
+      DATABASE_URL: postgres://projection_svc:service_pw@postgres:5432/maltashop
+    ports: ["9785:8080"]
+    healthcheck: *health
+  projection-loop:
+    <<: *service
+    environment:
+      <<: *projection-env
+      MODE: loop
