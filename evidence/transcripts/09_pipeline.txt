@@ -1,0 +1,15 @@
+$ bash scripts/run_pipeline.sh 2>&1 | tail -22
+[1/5] lint ................
+      every file parses
+[2/5] unit and rules tests 
+Time: 00:00.050, Memory: 8.00 MB
+
+OK (112 tests, 313 assertions)
+[3/5] build ...............
+      image 149MB
+[4/5] start the platform ..
+      14 containers up
+[5/5] smoke against it ....
+70 passed, 0 failed
+
+pipeline finished in 41 seconds

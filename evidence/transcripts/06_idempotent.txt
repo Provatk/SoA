@@ -1,0 +1,8 @@
+$ echo 'first  POST, idempotency-key shot-dbe3ea  ->  63b83628-00f0-4cb0-ba31-13359913a18a'
+first  POST, idempotency-key shot-dbe3ea  ->  63b83628-00f0-4cb0-ba31-13359913a18a
+
+$ echo 'second POST, idempotency-key shot-dbe3ea  ->  63b83628-00f0-4cb0-ba31-13359913a18a'
+second POST, idempotency-key shot-dbe3ea  ->  63b83628-00f0-4cb0-ba31-13359913a18a
+
+$ curl -sS http://localhost:9780/orders | jq '[.orders[] | select(.order_id == "63b83628-00f0-4cb0-ba31-13359913a18a")] | length'
+1

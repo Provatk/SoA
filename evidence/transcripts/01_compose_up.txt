@@ -1,0 +1,20 @@
+$ docker compose ps --format 'table {{.Service}}\t{{.Status}}' | cut -c1-74
+SERVICE                STATUS
+inventory-loop         Up 4 seconds
+inventory-service      Up 4 seconds (healthy)
+loyalty-loop           Up 4 seconds
+loyalty-service        Up 4 seconds (healthy)
+notification-loop      Up 4 seconds
+notification-service   Up 4 seconds (healthy)
+order-loop             Up 4 seconds
+order-service          Up 4 seconds (healthy)
+payment-loop           Up 4 seconds
+payment-service        Up 4 seconds (healthy)
+postgres               Up 7 seconds (healthy)
+projection-loop        Up 4 seconds
+projection-service     Up 4 seconds (healthy)
+pubsub                 Up 7 seconds (healthy)
+
+$ docker image ls --filter reference='maltashop/reconciler*' --format '{{.Repository}}:{{.Tag}}  {{.Size}}'
+maltashop/reconciler:ci  149MB
+maltashop/reconciler:3.1.0  149MB

@@ -1,0 +1,30 @@
+$ curl -sS http://localhost:9780/orders/63b83628-00f0-4cb0-ba31-13359913a18a | jq '{intent, state, facts: (.facts | map_values(.state))}'
+{
+  "intent": "FULFIL",
+  "state": "CONFIRMED",
+  "facts": {
+    "inventory": "HELD",
+    "payment": "AUTHORISED",
+    "loyalty": "AWARDED",
+    "notification": "SENT"
+  }
+}
+
+$ curl -sS http://localhost:9783/points/MT-H-9120 | jq '{customer_id, points}'
+{
+  "customer_id": "MT-H-9120",
+  "points": 164
+}
+
+$ curl -sS http://localhost:9784/messages/63b83628-00f0-4cb0-ba31-13359913a18a | jq -r '.messages[] | .kind'
+CONFIRMATION
+
+$ docker compose logs --no-log-prefix 2>/dev/null | grep 63b83628-00f0-4cb0-ba31-13359913a18a | jq -c 'select(.event == "reconcile.acted" or .event == "order.settled" or .event == "order.cancelled")' | jq -s -r 'sort_by(.time)[] | "\(.time[11:23])  \(.service|.[0:12]|(. + "            ")[0:12])  \(.action // .event)"' | head -8
+20:02:13.957  inventory     HOLD
+20:02:14.169  order         OBSERVE
+20:02:14.200  payment       AUTHORISE
+20:02:14.231  order         OBSERVE
+20:02:14.413  loyalty       AWARD
+20:02:14.505  order         OBSERVE
+20:02:14.676  notification  SEND
+20:02:14.758  order         OBSERVE

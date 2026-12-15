@@ -1,0 +1,13 @@
+$ curl -sS http://localhost:9780/orders/63b83628-00f0-4cb0-ba31-13359913a18a | jq '{order_id, intent, state, total_cents}'
+{
+  "order_id": "63b83628-00f0-4cb0-ba31-13359913a18a",
+  "intent": "FULFIL",
+  "state": "PENDING",
+  "total_cents": 82200
+}
+
+$ for pair in inventory:9781 payment:9782 loyalty:9783 notification:9784; do printf '  %-13s says %s\n' "${pair%%:*}" "$(curl -sS http://localhost:${pair##*:}/orders/63b83628-00f0-4cb0-ba31-13359913a18a | jq -r .state)"; done
+  inventory     says NONE
+  payment       says NONE
+  loyalty       says NONE
+  notification  says NONE

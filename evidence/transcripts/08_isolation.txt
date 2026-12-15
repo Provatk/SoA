@@ -1,0 +1,17 @@
+$ docker compose exec -T -e PGPASSWORD=service_pw postgres psql -U inventory_svc -d maltashop -c 'SELECT count(*) FROM payment_svc.authorisations' 2>&1 | head -3
+ERROR:  permission denied for schema payment_svc
+LINE 1: SELECT count(*) FROM payment_svc.authorisations
+                             ^
+
+$ docker compose exec -T -e PGPASSWORD=service_pw postgres psql -tA -U inventory_svc -d maltashop -c "SELECT 'its own stock table has ' || count(*) || ' rows' FROM stock"
+its own stock table has 6 rows
+
+$ docker run --rm -v "$PWD:/app" -w /app php:8.3-cli-alpine php vendor/bin/phpunit --filter NoCommands --testdox --no-coverage 2>&1 | sed -n '/No Commands/,$p'
+No Commands (MaltaShop\Tests\NoCommands)
+ ✔ The http client offers no way to send a command
+ ✔ No service builds its own request to another service
+ ✔ No service names another service address
+ ✔ The only thing published is an order id
+ ✔ Every controller decides in a pure rules class
+
+OK (5 tests, 166 assertions)

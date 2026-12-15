@@ -1,0 +1,20 @@
+$ curl -sS 'http://localhost:9785/events?after=0&limit=2' | jq '{after, count, next, events: [.events[] | {seq, state, total_cents, points}]}'
+{
+  "after": 0,
+  "count": 1,
+  "next": 1,
+  "events": [
+    {
+      "seq": 1,
+      "state": "CANCELLED",
+      "total_cents": 82200,
+      "points": 0
+    }
+  ]
+}
+
+$ curl -sS http://localhost:9785/health/convergence | jq -c '{service, counts}'
+{"service":"projection","counts":{"OPEN":0,"CONVERGED":2,"PARKED":0,"STUCK":0}}
+
+$ curl -sS http://localhost:9780/orders/63b83628-00f0-4cb0-ba31-13359913a18a | jq -r '"the write path settled this order regardless: \(.state)"'
+the write path settled this order regardless: CANCELLED

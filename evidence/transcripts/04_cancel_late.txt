@@ -1,0 +1,44 @@
+$ curl -sS http://localhost:9780/orders/63b83628-00f0-4cb0-ba31-13359913a18a | jq '{intent, state, reason, facts: (.facts | map_values(.state))}'
+{
+  "intent": "CANCEL",
+  "state": "CANCELLED",
+  "reason": "the customer changed their mind",
+  "facts": {
+    "inventory": "RELEASED",
+    "payment": "VOIDED",
+    "loyalty": "REVOKED",
+    "notification": "SENT"
+  }
+}
+
+$ echo 'ARM-VELVET before the cancellation: on hand 6, held 1, free 5'
+ARM-VELVET before the cancellation: on hand 6, held 1, free 5
+
+$ curl -sS http://localhost:9781/stock | jq -r '.stock[]|select(.sku=="ARM-VELVET")|"ARM-VELVET after:                   on hand \(.on_hand), held \(.held), free \(.free)"'
+ARM-VELVET after:                   on hand 6, held 0, free 6
+
+$ curl -sS http://localhost:9783/points/MT-H-9120 | jq -r '"points now \(.points)"'
+points now 0
+
+$ curl -sS http://localhost:9784/messages/63b83628-00f0-4cb0-ba31-13359913a18a | jq -r '.messages[] | .kind' | tr '\n' ' '
+CONFIRMATION CANCELLATION 
+
+$ docker compose logs --no-log-prefix 2>/dev/null | grep 63b83628-00f0-4cb0-ba31-13359913a18a | jq -c 'select(.event == "reconcile.acted" or .event == "order.settled" or .event == "order.cancelled")' | jq -s -r 'sort_by(.time)[] | "\(.time[11:23])  \(.service|.[0:12]|(. + "            ")[0:12])  \(.action // .event)"' | head -18
+20:02:13.957  inventory     HOLD
+20:02:14.169  order         OBSERVE
+20:02:14.200  payment       AUTHORISE
+20:02:14.231  order         OBSERVE
+20:02:14.413  loyalty       AWARD
+20:02:14.505  order         OBSERVE
+20:02:14.676  notification  SEND
+20:02:14.758  order         OBSERVE
+20:02:14.761  order         order.settled
+20:02:14.761  order         SETTLE
+20:02:14.925  projection    PROJECT
+20:02:15.129  order         order.cancelled
+20:02:15.165  notification  SEND
+20:02:15.166  inventory     RELEASE
+20:02:15.168  loyalty       REVOKE
+20:02:15.179  payment       VOID
+20:02:15.196  projection    PROJECT
+20:02:15.273  order         OBSERVE

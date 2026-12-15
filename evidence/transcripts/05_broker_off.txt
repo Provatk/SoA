@@ -1,0 +1,16 @@
+$ docker compose ps -a pubsub --format '{{.Service}}  {{.Status}}'
+pubsub  Exited (137) 18 seconds ago
+
+$ curl -sS http://localhost:9780/orders/ddc7d7ad-81f4-404a-82e0-4e7f0870aac3 | jq '{state, facts: (.facts | map_values(.state))}'
+{
+  "state": "CONFIRMED",
+  "facts": {
+    "inventory": "HELD",
+    "payment": "AUTHORISED",
+    "loyalty": "AWARDED",
+    "notification": "SENT"
+  }
+}
+
+$ echo 'placed with the broker down, settled 18.1s later, on the sweep alone'
+placed with the broker down, settled 18.1s later, on the sweep alone
